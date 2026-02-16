@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Job Portal Pro</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; font-family:'Poppins',sans-serif; }
+    body { background:#f4f6f9; }
+
+    .navbar {
+      display:flex; justify-content:space-between;
+      padding:15px 30px; background:white;
+      box-shadow:0 2px 10px rgba(0,0,0,0.05);
+    }
+
+    .navbar h2 { color:#2563eb; }
+    .navbar a { margin-left:15px; cursor:pointer; font-weight:500; }
+    .navbar a:hover { color:#2563eb; }
+
+    .container { padding:40px; }
+    .hidden { display:none; }
+
+    .card {
+      background:white; padding:25px;
+      border-radius:12px;
+      box-shadow:0 5px 20px rgba(0,0,0,0.05);
+      margin-bottom:20px;
+    }
+
+    input {
+      width:100%; padding:12px;
+      margin-bottom:15px;
+      border-radius:6px;
+      border:1px solid #ddd;
+    }
+
+    button {
+      padding:12px 20px;
+      background:#2563eb;
+      border:none; color:white;
+      border-radius:6px;
+      cursor:pointer;
+    }
+
+    button:hover { background:#1e40af; }
+
+    .grid {
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+      gap:20px;
+    }
+
+    .danger { background:#dc2626; }
+  </style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<div class="navbar">
+  <h2>JobPortal</h2>
+  <div id="navLinks">
+    <a onclick="showPage('home')">Home</a>
+    <a onclick="showPage('jobs')">Jobs</a>
+    <a onclick="showPage('login')">Login</a>
+  </div>
+</div>
+
+<!-- HOME -->
+<div id="home" class="container">
+  <h1>Welcome to Job Portal</h1>
+  <p>Find jobs or post jobs easily.</p>
+</div>
+
+<!-- LOGIN -->
+<div id="login" class="container hidden">
+  <div class="card">
+    <h2>Login / Signup</h2>
+    <input type="email" id="email" placeholder="Email">
+    <input type="password" id="password" placeholder="Password">
+    <select id="role">
+      <option value="user">User</option>
+      <option value="admin">Admin</option>
+    </select>
+    <br><br>
+    <button onclick="signup()">Signup</button>
+    <button onclick="login()">Login</button>
+  </div>
+</div>
+
+<!-- JOBS -->
+<div id="jobs" class="container hidden">
+  <h2>Available Jobs</h2>
+  <div id="jobList" class="grid"></div>
+</div>
+
+<!-- ADMIN DASHBOARD -->
+<div id="admin" class="container hidden">
+  <h2>Admin Dashboard</h2>
+
+  <div class="card">
+    <h3>Post Job</h3>
+    <input type="text" id="jobTitle" placeholder="Job Title">
+    <input type="text" id="companyName" placeholder="Company Name">
+    <button onclick="postJob()">Add Job</button>
+  </div>
+
+  <h3>Manage Jobs</h3>
+  <div id="adminJobList"></div>
+</div>
+
+<script>
+
+/* ================= USER SYSTEM ================= */
+
+function signup() {
+  const email = document.getElementById("email").value;
+  const password = document.getElementById("password").value;
+  const role = document.getElementById("role").value;
+
+  if(!email || !password) {
+    alert("Fill all fields");
+    return;
+  }
+
+  const users = JSON.parse(localStorage.getItem("users")) || [];
+
+  if(users.find(u => u.email === email)) {
+    alert("User already exists");
+    return;
+  }
+
+  users.push({ email, password, role });
+  localStorage.setItem("users", JSON.stringify(users));
+
+  alert("Signup successful");
+}
+
+function login() {
+  const email = document.getElementById("email").value;
+  const password = document.getElementById("password").value;
+
+  const users = JSON.parse(localStorage.getItem("users")) || [];
+  const user = users.find(u => u.email === email && u.password === password);
+
+  if(!user) {
+    alert("Invalid credentials");
+    return;
+  }
+
+  localStorage.setItem("loggedInUser", JSON.stringify(user));
+  updateNavbar();
+  redirectUser(user);
+}
+
+function logout() {
+  localStorage.removeItem("loggedInUser");
+  updateNavbar();
+  showPage("home");
+}
+
+function redirectUser(user) {
+  if(user.role === "admin") {
+    showPage("admin");
+    loadAdminJobs();
+  } else {
+    showPage("jobs");
+    loadJobs();
+  }
+}
+
+function updateNavbar() {
+  const user = JSON.parse(localStorage.getItem("loggedInUser"));
+  const nav = document.getElementById("navLinks");
+
+  if(user) {
+    nav.innerHTML = `
+      <a onclick="showPage('home')">Home</a>
+      <a onclick="showPage('jobs')">Jobs</a>
+      ${user.role === 'admin' ? '<a onclick="showPage(\\'admin\\')">Dashboard</a>' : ''}
+      <a onclick="logout()">Logout</a>
+    `;
+  }
+}
+
+/* ================= JOB SYSTEM ================= */
+
+function postJob() {
+  const title = document.getElementById("jobTitle").value;
+  const company = document.getElementById("companyName").value;
+
+  if(!title || !company) {
+    alert("Fill all fields");
+    return;
+  }
+
+  const jobs = JSON.parse(localStorage.getItem("jobs")) || [];
+  jobs.push({ id: Date.now(), title, company });
+  localStorage.setItem("jobs", JSON.stringify(jobs));
+
+  alert("Job Added");
+  loadAdminJobs();
+}
+
+function loadJobs() {
+  const jobList = document.getElementById("jobList");
+  jobList.innerHTML = "";
+
+  const jobs = JSON.parse(localStorage.getItem("jobs")) || [];
+
+  jobs.forEach(job => {
+    jobList.innerHTML += `
+      <div class="card">
+        <h3>${job.title}</h3>
+        <p>${job.company}</p>
+        <button onclick="alert('Applied Successfully')">Apply</button>
+      </div>
+    `;
+  });
+}
+
+function loadAdminJobs() {
+  const list = document.getElementById("adminJobList");
+  list.innerHTML = "";
+
+  const jobs = JSON.parse(localStorage.getItem("jobs")) || [];
+
+  jobs.forEach(job => {
+    list.innerHTML += `
+      <div class="card">
+        <h3>${job.title}</h3>
+        <p>${job.company}</p>
+        <button class="danger" onclick="deleteJob(${job.id})">Delete</button>
+      </div>
+    `;
+  });
+}
+
+function deleteJob(id) {
+  let jobs = JSON.parse(localStorage.getItem("jobs")) || [];
+  jobs = jobs.filter(job => job.id !== id);
+  localStorage.setItem("jobs", JSON.stringify(jobs));
+  loadAdminJobs();
+}
+
+/* ================= NAVIGATION ================= */
+
+function showPage(id) {
+  document.querySelectorAll(".container").forEach(p => p.classList.add("hidden"));
+  document.getElementById(id).classList.remove("hidden");
+}
+
+/* ================= INIT ================= */
+
+updateNavbar();
+
+</script>
+
+</body>
+</html>
